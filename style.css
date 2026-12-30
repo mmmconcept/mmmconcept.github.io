@@ -556,7 +556,7 @@ footer p { margin: 4px 0; }
 .media-arrow { margin-left: auto; font-size: 1.4rem; color: var(--muted); transition: transform .3s, color .3s; }
 .media-tile:hover .media-arrow { transform: translateX(4px); color: var(--mint); }
 
-/* four menu links + language button must fit on a phone (this must come after the base .nav-links a rule) */
+/* five menu links + language button must fit on a phone (this must come after the base .nav-links a rule) */
 @media (max-width: 480px) {
   .nav-right { gap: 4px; }
   .nav-links a { padding: 6px 7px; font-size: .8rem; }
@@ -572,3 +572,9 @@ footer p { margin: 4px 0; }
   box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset;
 }
 .btn.btn-soon:hover, .btn.btn-soon:focus-visible { background: rgba(255,255,255,.06); transform: none; box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset; }
+
+/* ---------- Garmin section ---------- */
+
+/* five links do not fit on a phone: the studio section stays on the page, only its menu link goes */
+@media (max-width: 480px) { .nav-links a[href="#about"] { display: none; } }
+@media (max-width: 340px) { .nav-brand { display: none; } }

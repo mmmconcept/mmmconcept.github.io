@@ -6,13 +6,18 @@
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  var carousel = null; // set by initCarousel, used by the filter
+  var carousel = null; // Wear OS carousel, used by the hero showcase
 
   ready(function () {
     initNav();
     initReveal();
-    initFilters();
-    initCarousel();
+    ['apps', 'garmin'].forEach(function (id) {
+      var section = document.getElementById(id);
+      if (!section) return;
+      var api = initCarousel(section.querySelector('.carousel'));
+      if (id === 'apps') carousel = api; // the hero showcase jumps to these cards
+      initFilters(section, api);
+    });
     initCopy();
     initShowcase();
     initLangMenu();
@@ -76,9 +81,9 @@
   }
 
   // Games / watch faces filter
-  function initFilters() {
-    var chips = document.querySelectorAll('.chip');
-    var cards = document.querySelectorAll('.card');
+  function initFilters(section, carousel) {
+    var chips = section.querySelectorAll('.chip');
+    var cards = section.querySelectorAll('.card');
     chips.forEach(function (chip) {
       chip.addEventListener('click', function () {
         var f = chip.getAttribute('data-filter');
@@ -105,9 +110,8 @@
 
   // Product carousel: 3D ring (cylinder). Drag with mouse/touch with inertia, snaps to the nearest card.
   // Up to 5 cards are visible at once (the front one and two on each side), the rest turn away behind the ring.
-  function initCarousel() {
-    var root = document.querySelector('.carousel');
-    if (!root) return;
+  function initCarousel(root) {
+    if (!root) return null;
     var track = root.querySelector('.grid');
     var prev = root.querySelector('.car-prev');
     var next = root.querySelector('.car-next');
@@ -115,6 +119,9 @@
     var pauseBtn = root.querySelector('.car-pause');
 
     var cs = [], n = 0, wrap = true;
+    // Card shown in front at first (data-start), so a short ring has neighbours on both sides
+    var start = Number(root.getAttribute('data-start')) || 0;
+    function home() { return visible().length >= 3 ? start : 0; }
     var cur = 0, target = 0;        // position in card units (0 = first card in front)
     var step = 40, radius = 400, spacing = 260; // degrees between cards, ring radius, px per card step
     var raf = 0, dragging = false, dots = [];
@@ -135,8 +142,10 @@
         var th = pos * step;                                    // angle of this card on the ring
         var cos = Math.cos(th * Math.PI / 180);
         var show = Math.abs(th) < 100;
+        // Short ring: a card changes sides at n/2, so fade it out before it gets there
+        var fade = wrap && n < 5 ? Math.max(0, Math.min(1, (n / 2 - Math.abs(pos)) * 2)) : 1;
         c.style.transform = 'translateX(-50%) translateZ(' + (-radius) + 'px) rotateY(' + th.toFixed(2) + 'deg) translateZ(' + radius + 'px)';
-        c.style.opacity = show ? Math.pow(Math.max(0, cos), 0.8).toFixed(3) : 0;
+        c.style.opacity = show ? (Math.pow(Math.max(0, cos), 0.8) * fade).toFixed(3) : 0;
         c.style.visibility = show ? 'visible' : 'hidden';
         c.style.zIndex = String(Math.round(100 - Math.abs(th)));
         var on = i === act && Math.abs(th) < step / 2;
@@ -164,7 +173,7 @@
 
     function measure() {
       cs = visible(); n = cs.length;
-      wrap = n >= 5;
+      wrap = n >= 3;
       step = window.innerWidth < 700 ? 46 : 40;
       cs.forEach(function (c) { c.style.height = ''; });
       var w = n ? cs[0].offsetWidth : 0, h = 0;
@@ -259,14 +268,14 @@
       } else { offscreen = false; }
     }
 
-    carousel = {
+    var api = {
       // After a filter change: fade the ring in while it turns the new first card to the front (no jump)
       refresh: function () {
         track.style.transition = 'none';
         track.style.opacity = '0';
-        target = 0;
+        target = home();
         measure();
-        cur = reduceMotion ? 0 : -1.6;
+        cur = reduceMotion ? target : target - 1.6;
         render();
         void track.offsetWidth;
         track.style.transition = 'opacity .45s ease';
@@ -278,7 +287,9 @@
         if (i >= 0) goTo(Math.round(target) + shortest(i - activeIndex()));
       }
     };
+    target = cur = home();
     measure();
+    return api;
   }
 
   // Copy e-mail address to clipboard
